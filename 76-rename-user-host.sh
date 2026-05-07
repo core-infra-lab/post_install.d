@@ -1,28 +1,70 @@
-# sudo ./rename-user-host.sh olduser newuser newhostname
 #!/usr/bin/env bash
 set -euo pipefail
+
+# Usage function
+usage() {
+  cat << EOF
+USAGE: sudo $0 <old_username> <new_username> <new_hostname>
+
+DESCRIPTION:
+  Rename a Linux user account, update home directory, primary group,
+  and change the system hostname.
+
+PARAMETERS:
+  old_username   - Current username to rename (must exist)
+  new_username   - New username (must not already exist)
+  new_hostname   - New system hostname
+
+EXAMPLE:
+  sudo $0 radandri inception inception
+
+REQUIREMENTS:
+  - Must run as root (use sudo)
+  - Old user must exist
+  - New user must not already exist
+  - Old and new usernames must be different
+  - Active sessions for old user will be terminated
+
+AFTER EXECUTION:
+  Reboot your system: sudo reboot
+
+EOF
+}
+
+# Check parameters
+if [[ $# -ne 3 ]]; then
+  echo "ERROR: Invalid number of arguments (got $#, expected 3)"
+  echo ""
+  usage
+  exit 1
+fi
 
 OLD_USER="$1"
 NEW_USER="$2"
 NEW_HOSTNAME="$3"
 
 if [[ $EUID -ne 0 ]]; then
-  echo "Run as root: sudo $0 olduser newuser newhostname"
+  echo "ERROR: Run as root"
+  echo ""
+  usage
   exit 1
 fi
 
 if [[ "$OLD_USER" == "$NEW_USER" ]]; then
-  echo "Old and new username are the same."
+  echo "ERROR: Old and new username are the same."
+  echo "Usage: sudo $0 <old_username> <new_username> <new_hostname>"
   exit 1
 fi
 
 if id "$NEW_USER" &>/dev/null; then
-  echo "User '$NEW_USER' already exists."
+  echo "ERROR: User '$NEW_USER' already exists."
+  echo "Usage: sudo $0 <old_username> <new_username> <new_hostname>"
   exit 1
 fi
 
 if ! id "$OLD_USER" &>/dev/null; then
-  echo "User '$OLD_USER' does not exist."
+  echo "ERROR: User '$OLD_USER' does not exist."
+  echo "Usage: sudo $0 <old_username> <new_username> <new_hostname>"
   exit 1
 fi
 
